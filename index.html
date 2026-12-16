@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hammer Option Scalp — NIFTY 240–280 Options</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=6" />
+</head>
+<body>
+  <!-- Top Command Header -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 17h14" />
+          <path d="M12 17V7" />
+          <rect x="7" y="4" width="10" height="6" rx="1.5" />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-row">
+          <span class="brand">Hammer Option Scalp</span>
+          <span id="brand-range-tag" class="brand-tag">PRO · 240–260</span>
+        </div>
+        <span id="status-text" class="status-sub">Initializing Fyers engine...</span>
+      </div>
+      <span id="conn-badge" class="badge badge-muted">Connecting</span>
+    </div>
+
+    <div class="center-strip">
+      <div class="spot-pill" title="NIFTY 50 Spot Reference (No Spot Chart)">
+        <span class="spot-kicker">NIFTY SPOT</span>
+        <strong id="spot-price" class="mono">--</strong>
+        <span id="spot-change" class="spot-chg mono">--</span>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="field-label">EXPIRY</span>
+        <select id="expiry-select" aria-label="Expiry"></select>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="field-label">TF</span>
+        <div class="segmented" id="tf-group" role="group" aria-label="Timeframe">
+          <button class="tf-btn active" data-tf="1">1m</button>
+          <button class="tf-btn" data-tf="3">3m</button>
+          <button class="tf-btn" data-tf="5">5m</button>
+          <button class="tf-btn" data-tf="15">15m</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="field-label">FEED</span>
+        <select id="source-select" aria-label="Data Source">
+          <option value="fyers">Fyers Live</option>
+          <option value="demo">Demo Simulator</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="right-controls">
+      <button id="sound-toggle-btn" class="btn btn-soft active" type="button" title="Toggle Live Beep Alerts">
+        <span>🔔 Beep: ON</span>
+      </button>
+      <button id="test-sound-btn" class="btn btn-ghost" type="button" title="Test Beep Sound &amp; Pop-up">Test Alert</button>
+      <button id="popup-perm-btn" class="btn btn-ghost" type="button" title="Enable Desktop Pop-up Notification">Enable Popup</button>
+      <button id="refresh-btn" class="btn btn-ghost" type="button">Refresh</button>
+      <button id="fyers-btn" class="btn btn-primary" type="button">Fyers Auth</button>
+    </div>
+  </header>
+
+  <!-- Strategy Parameters & Entry Time-Window Bar -->
+  <section class="strategy-bar">
+    <div class="param-pills">
+      <div class="param-chip">
+        <span class="param-lbl">RULE</span>
+        <strong class="param-val">Flat-Top Hammer → Next Candle Breaks High + 1pt</strong>
+      </div>
+      <div class="param-input-chip range-input-chip" title="Editable Auto-Strike Premium Range (INR) — CE &amp; PE automatically select strikes inside this band">
+        <span>RANGE (₹)</span>
+        <input type="number" id="inp-min-premium" step="5" min="10" value="240" aria-label="Min Premium" />
+        <span class="range-dash">–</span>
+        <input type="number" id="inp-max-premium" step="5" min="20" value="260" aria-label="Max Premium" />
+      </div>
+      <label class="param-input-chip" title="Breakout Buffer Points above Signal High">
+        <span>BUF (pts)</span>
+        <input type="number" id="inp-buffer" step="0.5" min="0" value="1" />
+      </label>
+      <label class="param-input-chip" title="Target Points">
+        <span>TGT (pts)</span>
+        <input type="number" id="inp-target" step="0.5" min="0.5" value="3" />
+      </label>
+      <label class="param-input-chip" title="Stop Loss Points">
+        <span>SL (pts)</span>
+        <input type="number" id="inp-sl" step="0.5" min="0.5" value="3" />
+      </label>
+      <label class="param-input-chip" title="Default Lots (1 Lot = 65 Qty)">
+        <span>LOTS</span>
+        <input type="number" id="inp-lots" step="1" min="1" value="2" />
+      </label>
+      <div class="param-chip">
+        <span class="param-lbl">QTY</span>
+        <strong id="qty-badge" class="param-val mono">130 (2×65)</strong>
+      </div>
+      <label class="param-input-chip" title="Per Trade Charge (INR)">
+        <span>FEE (₹)</span>
+        <input type="number" id="inp-fee" step="5" min="0" value="50" />
+      </label>
+      <label class="param-input-chip cooldown-input-chip" title="Minimum gap (in minutes) after a signal before any new signal can trigger">
+        <span>COOLDOWN (m)</span>
+        <input type="number" id="inp-cooldown" step="1" min="0" max="60" value="3" />
+      </label>
+      <label class="param-input-chip lock-input-chip" title="Editable Profit Lock Amount (INR) — Stops taking trades once Daily Net P&amp;L reaches this amount">
+        <span>PROFIT LOCK (₹)</span>
+        <input type="number" id="inp-daily-target" step="any" min="0" value="1600" />
+      </label>
+      <label class="param-input-chip lock-input-chip" title="Editable Max Loss Lock Amount (INR) — Stops taking trades once Daily Net P&amp;L hits this loss">
+        <span>LOSS LOCK (₹)</span>
+        <input type="number" id="inp-daily-loss" step="any" min="0" value="1500" />
+      </label>
+      <label class="auto-trade-toggle daily-lock-toggle" id="daily-lock-toggle-wrap" title="Lock trading &amp; filter history once Profit Lock or Loss Lock amount is reached">
+        <input type="checkbox" id="chk-daily-lock" />
+        <span>🔒 Daily Lock</span>
+      </label>
+    </div>
+
+    <div class="window-controls">
+      <div class="window-pill">
+        <span class="param-lbl">START</span>
+        <strong class="mono">09:20 IST</strong>
+      </div>
+      <label class="cutoff-box" title="No new entries will be taken after this time">
+        <span>NO ENTRY AFTER</span>
+        <input type="time" id="inp-cutoff" value="15:15" />
+      </label>
+      <span id="window-status-pill" class="window-badge open">WINDOW OPEN</span>
+      <span id="cooldown-status-pill" class="window-badge cooldown hidden">⏳ COOLDOWN</span>
+      <label class="auto-trade-toggle" title="Automatically record Paper Trades on live signals">
+        <input type="checkbox" id="chk-auto-paper" checked />
+        <span>Auto Paper Trade</span>
+      </label>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="main-scroll">
+    <!-- Dual Strike Charts (CE & PE Only — No Nifty Spot Chart) -->
+    <section class="charts-grid" id="charts-section">
+      <!-- CALL (CE) CARD -->
+      <article class="strike-card" id="card-CE">
+        <div class="strike-card-head">
+          <div class="strike-id">
+            <span class="side-pill ce">CE</span>
+            <h2 id="ce-strike-title" class="strike-title">--</h2>
+            <span id="ce-mode-badge" class="range-badge">AUTO 240–280</span>
+          </div>
+          <div class="strike-price-box">
+            <strong id="ce-ltp" class="ltp mono">--</strong>
+            <span id="ce-chg" class="chg mono">--</span>
+          </div>
+        </div>
+
+        <div class="strike-toolbar">
+          <div class="strike-search-wrap">
+            <input
+              type="text"
+              id="ce-strike-search"
+              list="ce-strike-list"
+              class="strike-search-input"
+              placeholder="Search CE strike (e.g. 24600)..."
+              autocomplete="off"
+            />
+            <datalist id="ce-strike-list"></datalist>
+            <button id="ce-apply-btn" class="btn btn-xs btn-soft" type="button">Add / Switch</button>
+            <button id="ce-auto-btn" class="btn btn-xs btn-ghost" type="button" title="Snap back to ₹240–₹280 Auto Strike">Auto 240–280</button>
+          </div>
+          <div class="chart-btns">
+            <button id="ce-demo-sig-btn" class="btn btn-xs btn-accent-outline hidden" type="button">+ Test Signal</button>
+            <button id="ce-fit-btn" class="btn btn-xs btn-ghost" type="button">Fit</button>
+          </div>
+        </div>
+
+        <div id="ce-active-trade-bar" class="active-trade-banner hidden"></div>
+
+        <div class="ohlc-bar" id="ce-ohlc-readout">
+          <span>Move cursor over CE chart to inspect Flat-Top Hammer signals &amp; OHLC</span>
+        </div>
+
+        <div class="canvas-wrap" id="ce-canvas-wrap">
+          <canvas id="ce-chart"></canvas>
+        </div>
+      </article>
+
+      <!-- PUT (PE) CARD -->
+      <article class="strike-card" id="card-PE">
+        <div class="strike-card-head">
+          <div class="strike-id">
+            <span class="side-pill pe">PE</span>
+            <h2 id="pe-strike-title" class="strike-title">--</h2>
+            <span id="pe-mode-badge" class="range-badge">AUTO 240–280</span>
+          </div>
+          <div class="strike-price-box">
+            <strong id="pe-ltp" class="ltp mono">--</strong>
+            <span id="pe-chg" class="chg mono">--</span>
+          </div>
+        </div>
+
+        <div class="strike-toolbar">
+          <div class="strike-search-wrap">
+            <input
+              type="text"
+              id="pe-strike-search"
+              list="pe-strike-list"
+              class="strike-search-input"
+              placeholder="Search PE strike (e.g. 24700)..."
+              autocomplete="off"
+            />
+            <datalist id="pe-strike-list"></datalist>
+            <button id="pe-apply-btn" class="btn btn-xs btn-soft" type="button">Add / Switch</button>
+            <button id="pe-auto-btn" class="btn btn-xs btn-ghost" type="button" title="Snap back to ₹240–₹280 Auto Strike">Auto 240–280</button>
+          </div>
+          <div class="chart-btns">
+            <button id="pe-demo-sig-btn" class="btn btn-xs btn-accent-outline hidden" type="button">+ Test Signal</button>
+            <button id="pe-fit-btn" class="btn btn-xs btn-ghost" type="button">Fit</button>
+          </div>
+        </div>
+
+        <div id="pe-active-trade-bar" class="active-trade-banner hidden"></div>
+
+        <div class="ohlc-bar" id="pe-ohlc-readout">
+          <span>Move cursor over PE chart to inspect Flat-Top Hammer signals &amp; OHLC</span>
+        </div>
+
+        <div class="canvas-wrap" id="pe-canvas-wrap">
+          <canvas id="pe-chart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- Paper Trading Performance & Analytics Suite -->
+    <section class="journal-section" id="journal-section">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">TODAY'S TRADES &amp; ACCURACY</span>
+          <div class="kpi-main">
+            <strong id="kpi-accuracy" class="kpi-val mono">0.0%</strong>
+            <span id="kpi-wl" class="kpi-sub mono">0T · 0W / 0L</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">TOTAL POINTS (CLOSED)</span>
+          <div class="kpi-main">
+            <strong id="kpi-points" class="kpi-val mono">0.00 pts</strong>
+            <span id="kpi-open" class="kpi-sub mono">0 Open</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">GROSS P&amp;L &amp; TRADE FEES</span>
+          <div class="kpi-main">
+            <strong id="kpi-gross" class="kpi-val mono">₹0.00</strong>
+            <span id="kpi-fees" class="kpi-sub mono neg">Fees: -₹0.00</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-net-card" id="kpi-net-card">
+          <span class="kpi-label" id="kpi-net-label">FINAL NET P&amp;L (AFTER ₹50/TRADE)</span>
+          <div class="kpi-main">
+            <strong id="kpi-net" class="kpi-val mono">₹0.00</strong>
+            <span id="kpi-mode-tag" class="kpi-sub">LIVE PAPER</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="journal-panel">
+        <div class="journal-header">
+          <div class="tabs-bar" role="tablist">
+            <button class="tab-btn active" data-tab="daily">Today's Trades (Daily)</button>
+            <button class="tab-btn" data-tab="weekly">Weekly Results</button>
+            <button class="tab-btn" data-tab="monthly">Monthly Results</button>
+            <button class="tab-btn" data-tab="replay">Chart Replay Signals</button>
+            <button class="tab-btn" data-tab="analytics">📊 Day-End Analytics</button>
+          </div>
+          <div class="journal-actions">
+            <label class="date-picker-wrap" id="daily-date-wrap">
+              <span>Date:</span>
+              <input type="date" id="journal-date-input" />
+            </label>
+            <button id="sync-replay-btn" class="btn btn-xs btn-soft" type="button" title="Sync any missing chart signals into Today's Paper Journal">Sync Chart Trades</button>
+            <button id="clear-demo-btn" class="btn btn-xs btn-ghost hidden" type="button">Clear Demo Trades</button>
+          </div>
+        </div>
+
+        <!-- Daily Profit/Loss Lock Banner -->
+        <div id="daily-lock-banner" class="daily-lock-banner hidden"></div>
+
+        <!-- Tab 1: Daily Paper Book -->
+        <div class="tab-pane active" id="pane-daily">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Signal → Entry → Exit</th>
+                  <th>Strike</th>
+                  <th>Entry</th>
+                  <th id="th-daily-target">Target (+3)</th>
+                  <th id="th-daily-sl">SL (-3)</th>
+                  <th>Exit</th>
+                  <th>Qty</th>
+                  <th>Points</th>
+                  <th>Gross (₹)</th>
+                  <th id="th-daily-fee">Fee (-₹50)</th>
+                  <th>Final Net (₹)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="daily-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 2: Weekly Results -->
+        <div class="tab-pane" id="pane-weekly">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Week</th>
+                  <th>Trading Days</th>
+                  <th>Total Trades</th>
+                  <th>Targets / SL</th>
+                  <th>Accuracy %</th>
+                  <th>Total Points</th>
+                  <th>Gross P&amp;L (₹)</th>
+                  <th>Fees (₹)</th>
+                  <th>Week Net P&amp;L (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="weekly-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 3: Monthly Results -->
+        <div class="tab-pane" id="pane-monthly">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Trading Days</th>
+                  <th>Total Trades</th>
+                  <th>Targets / SL</th>
+                  <th>Accuracy %</th>
+                  <th>Total Points</th>
+                  <th>Gross P&amp;L (₹)</th>
+                  <th>Fees (₹)</th>
+                  <th>Month Net P&amp;L (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="monthly-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 4: Chart Replay Signals -->
+        <div class="tab-pane" id="pane-replay">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Side</th>
+                  <th>Strike</th>
+                  <th>Signal</th>
+                  <th>Entry Time</th>
+                  <th>Entry</th>
+                  <th id="th-replay-target">Target</th>
+                  <th id="th-replay-sl">SL</th>
+                  <th>Exit</th>
+                  <th>Points</th>
+                  <th>Gross (₹)</th>
+                  <th id="th-replay-fee">Fee (-₹50)</th>
+                  <th>Net (₹)</th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              <tbody id="replay-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 5: Day-End Excursion, Target Accuracy Ladder & Premium Range Suggestions -->
+        <div class="tab-pane" id="pane-analytics">
+          <div class="analytics-toolbar">
+            <div class="analytics-ctrl-group">
+              <span class="field-label">SCOPE</span>
+              <div class="segmented" id="analytics-scope-group">
+                <button class="tf-btn active" data-scope="day" type="button">Selected Day</button>
+                <button class="tf-btn" data-scope="all" type="button">All Days Combined</button>
+              </div>
+              <span id="analytics-meta-badge" class="analytics-meta-pill mono">Loading...</span>
+            </div>
+            <div class="analytics-ctrl-group">
+              <span class="field-label">TRADE LIST</span>
+              <div class="segmented" id="analytics-filter-group">
+                <button class="tf-btn active" data-filter="all" type="button">All Trades</button>
+                <button class="tf-btn" data-filter="sl" type="button">SL-Hit Only</button>
+                <button class="tf-btn" data-filter="win" type="button">Target Only</button>
+              </div>
+              <button id="analytics-refresh-btn" class="btn btn-xs btn-soft" type="button">Recalculate</button>
+            </div>
+          </div>
+
+          <!-- Smart Suggestions Card -->
+          <div id="analytics-suggestions" class="analytics-suggestions"></div>
+
+          <!-- Excursion KPI Strip -->
+          <div class="analytics-kpi-grid" id="analytics-kpi-grid"></div>
+
+          <!-- Target Accuracy Ladder + Premium Range Side-by-Side -->
+          <div class="analytics-two-col">
+            <div class="analytics-subcard">
+              <div class="analytics-subhead">
+                <h3>🎯 Target-Points Accuracy &amp; Profit Ladder</h3>
+                <span id="analytics-ladder-sub" class="mono">Using current SL &amp; Lots</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table compact-table">
+                  <thead>
+                    <tr>
+                      <th>Target</th>
+                      <th>W / SL</th>
+                      <th>Accuracy</th>
+                      <th>Reached %</th>
+                      <th>Net P&amp;L (₹)</th>
+                      <th>Avg/Trade</th>
+                      <th>Suggestion</th>
+                    </tr>
+                  </thead>
+                  <tbody id="analytics-ladder-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="analytics-subcard">
+              <div class="analytics-subhead">
+                <h3>💰 Option Price Range Performance (₹240–280)</h3>
+                <span class="mono">Best Profit Band</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table compact-table">
+                  <thead>
+                    <tr>
+                      <th>Price Band</th>
+                      <th>Trades</th>
+                      <th>W / L</th>
+                      <th>Accuracy</th>
+                      <th>Avg Up</th>
+                      <th>Avg Dip</th>
+                      <th>Net P&amp;L (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="analytics-range-tbody"></tbody>
+                </table>
+              </div>
+              <div id="analytics-side-strip" class="analytics-side-strip"></div>
+            </div>
+          </div>
+
+          <!-- Trade-by-Trade Excursion List (MFE before SL / MAE before Target) -->
+          <div class="analytics-subcard analytics-trades-card">
+            <div class="analytics-subhead">
+              <h3>📋 Day-End Trade Excursion List (Max Upside Before Exit &amp; Max Dip)</h3>
+              <span id="analytics-list-count" class="mono">0 trades</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Date &amp; Entry → Exit</th>
+                    <th>Strike</th>
+                    <th>Entry (₹)</th>
+                    <th>Max High / Upside (+pts)</th>
+                    <th>Max Low / Dip (-pts)</th>
+                    <th>Exit (₹)</th>
+                    <th>Final Net (₹)</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="analytics-trades-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Clickable Pop-up Toast Container -->
+  <div id="popup-stack" class="popup-stack" aria-live="polite"></div>
+
+  <!-- Fyers Auth Modal -->
+  <div id="fyers-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-badge">FYERS API v3</span>
+          <h2>Connect Live Fyers Feed</h2>
+        </div>
+        <button id="close-modal-btn" class="btn btn-xs btn-ghost" type="button">Close</button>
+      </div>
+      <p class="modal-note">
+        If you already logged into Fyers today in <code>my-orderbook</code> / <code>NSC Option</code>, click <strong>Sync Existing Token</strong>.<br />
+        Otherwise click <strong>Open Fyers Login</strong>, authorize, and paste the redirected URL (with <code>auth_code=...</code>) below.
+      </p>
+      <div class="modal-btn-row">
+        <button id="sync-token-btn" class="btn btn-primary" type="button">Sync Existing Token</button>
+        <button id="open-login-btn" class="btn btn-ghost" type="button">Open Fyers Login</button>
+      </div>
+      <form id="exchange-form" class="exchange-form">
+        <input type="text" id="auth-code-input" placeholder="Paste full redirect URL or auth_code..." required />
+        <button type="submit" class="btn btn-primary">Verify &amp; Connect</button>
+      </form>
+      <p id="modal-feedback" class="feedback"></p>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=7"></script>
+</body>
+</html>

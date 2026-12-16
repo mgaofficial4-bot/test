@@ -1,0 +1,15 @@
+{
+  "buffer_pts": 1.0,
+  "target_pts": 3.0,
+  "sl_pts": 3.5,
+  "lots": 2,
+  "fee_per_trade": 50.0,
+  "cutoff_time": "15:15",
+  "auto_paper_trade": true,
+  "daily_lock_enabled": true,
+  "daily_profit_target": 1600.0,
+  "daily_loss_limit": 1100.0,
+  "signal_cooldown_mins": 3,
+  "min_premium": 240.0,
+  "max_premium": 260.0
+}
